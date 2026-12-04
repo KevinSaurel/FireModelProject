@@ -115,33 +115,30 @@
 
     // Tier cut-offs. The backend sends the ones of the model in use (data.thresholds, and the
     // summer set in Jun-Sep); these defaults are only used until the first response arrives.
-    let T_LOW = 0.36082885056133407;
-    let T_MEDIUM = 0.5148480971593478;
-    let T_HIGH = 0.649184458519415;
-    let T_VERY_HIGH = null;
+    let T_LOW = 0.35;
+    let T_MEDIUM = 0.50;
+    let T_HIGH = 0.70;
+    let T_VERY_HIGH = 0.85;
     const fmtP = x => `${(x * 100).toFixed(1)}%`;
 
     function renderLegend() {
         const set = (id, text) => { document.getElementById(id).textContent = text; };
-        document.getElementById('legend-very-high').parentElement.hidden = T_VERY_HIGH === null;
         set('legend-low', `${t('tier.low')}: P < ${fmtP(T_LOW)}`);
         set('legend-medium', `${t('tier.medium')}: ${fmtP(T_LOW)} \u2264 P < ${fmtP(T_MEDIUM)}`);
-        set('legend-high', `${t('tier.high')}: ${fmtP(T_MEDIUM)} \u2264 P < ${fmtP(T_VERY_HIGH ?? T_HIGH)}`);
-        if (T_VERY_HIGH !== null) {
-            set('legend-very-high', `${t('tier.very_high')}: ${fmtP(T_HIGH)} \u2264 P < ${fmtP(T_VERY_HIGH)}`);
-        }
-        set('legend-extreme', `${t('tier.extreme')}: P \u2265 ${fmtP(T_VERY_HIGH ?? T_HIGH)}`);
+        set('legend-high', `${t('tier.high')}: ${fmtP(T_MEDIUM)} \u2264 P < ${fmtP(T_HIGH)}`);
+        set('legend-very-high', `${t('tier.very_high')}: ${fmtP(T_HIGH)} \u2264 P < ${fmtP(T_VERY_HIGH)}`);
+        set('legend-extreme', `${t('tier.extreme')}: P \u2265 ${fmtP(T_VERY_HIGH)}`);
     }
     function setThresholds(thr) {
         if (!thr) return;
         T_LOW = thr.low;
         T_MEDIUM = thr.medium;
         T_HIGH = thr.high;
-        T_VERY_HIGH = thr.very_high ?? null;
+        T_VERY_HIGH = thr.very_high ?? 0.85;
     }
 
     const TIER_COLORS = {
-        LOW:     [61, 214, 0],
+        LOW:     [0, 166, 214],
         MEDIUM:  [242, 197, 0],
         HIGH:    [245, 124, 0],
         VERY_HIGH: [215, 25, 28],
@@ -152,9 +149,8 @@
     }
 
     function tierOf(p) {
-        return T_VERY_HIGH !== null && p >= T_VERY_HIGH ? 'EXTREME'
-            : T_VERY_HIGH !== null && p >= T_HIGH ? 'VERY_HIGH'
-            : p >= T_HIGH ? 'EXTREME'
+        return p >= T_VERY_HIGH ? 'EXTREME'
+            : p >= T_HIGH ? 'VERY_HIGH'
             : p >= T_MEDIUM ? 'HIGH'
             : p >= T_LOW ? 'MEDIUM'
             : 'LOW';

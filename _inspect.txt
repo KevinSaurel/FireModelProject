@@ -1,7 +1,0 @@
-﻿=== FILES IN src/naturepath ===
-
-=== CONFLICTS IN src/naturepath/hardware.py ===
-
-=== CONFLICTS IN docs/agent-log.md ===
-
-=== src/naturepath/acquisition.py ===
