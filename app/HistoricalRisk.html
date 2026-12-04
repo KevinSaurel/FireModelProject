@@ -125,7 +125,7 @@
     }).addTo(map);
 
     const tierColors = {
-        low: '#00a6d6', medium: '#f2c500', high: '#f57c00',
+        low: '#3dd600', medium: '#f2c500', high: '#f57c00',
         very_high: '#d7191c', extreme: '#7b2cbf'
     };
     const HISTORY_BOUNDS = { latMin: 42.47, latMax: 43.45, lonMin: -3.45, lonMax: -1.73 };
@@ -142,28 +142,36 @@
     let openMeteoPoints = [];
     let historicalMapSamples = [];
 
-    // Tier cut-offs: the backend sends the ones of the model in use (payload.thresholds; summer set
-    // in Jun-Sep). These defaults are what the old model used and apply until a response arrives.
-    let CUT = { low: 0.35, medium: 0.50, high: 0.70, veryHigh: 0.85 };
-    let OVERLAY_CAP = 0.5;          // probability at which the overlay becomes fully opaque
+    // Model 1 has four tiers; v3 responses add a separate very-high threshold.
+    let CUT = {
+        low: 0.36082885056133407,
+        medium: 0.5148480971593478,
+        high: 0.649184458519415,
+        veryHigh: null
+    };
+    let OVERLAY_CAP = CUT.high;
     let historyDays = 30;
     let lastThresholds = null;
     const fmtP = x => `${(x * 100).toFixed(1)}%`;
 
     function tierFor(probability) {
-        return probability >= CUT.veryHigh ? 'extreme'
-            : probability >= CUT.high ? 'very_high'
+        return CUT.veryHigh !== null && probability >= CUT.veryHigh ? 'extreme'
+            : CUT.veryHigh !== null && probability >= CUT.high ? 'very_high'
+            : probability >= CUT.high ? 'extreme'
             : probability >= CUT.medium ? 'high'
             : probability >= CUT.low ? 'medium' : 'low';
     }
 
     function renderLegend() {
         const set = (id, text) => { document.getElementById(id).textContent = text; };
+        document.getElementById('legend-very-high').parentElement.hidden = CUT.veryHigh === null;
         set('legend-low', `${t('tier.low')}: P < ${fmtP(CUT.low)}`);
         set('legend-medium', `${t('tier.medium')}: ${fmtP(CUT.low)} \u2264 P < ${fmtP(CUT.medium)}`);
-        set('legend-high', `${t('tier.high')}: ${fmtP(CUT.medium)} \u2264 P < ${fmtP(CUT.high)}`);
-        set('legend-very-high', `${t('tier.very_high')}: ${fmtP(CUT.high)} \u2264 P < ${fmtP(CUT.veryHigh)}`);
-        set('legend-extreme', `${t('tier.extreme')}: P \u2265 ${fmtP(CUT.veryHigh)}`);
+        set('legend-high', `${t('tier.high')}: ${fmtP(CUT.medium)} \u2264 P < ${fmtP(CUT.veryHigh ?? CUT.high)}`);
+        if (CUT.veryHigh !== null) {
+            set('legend-very-high', `${t('tier.very_high')}: ${fmtP(CUT.high)} \u2264 P < ${fmtP(CUT.veryHigh)}`);
+        }
+        set('legend-extreme', `${t('tier.extreme')}: P \u2265 ${fmtP(CUT.veryHigh ?? CUT.high)}`);
     }
 
     function setThresholds(thr, days) {
@@ -172,12 +180,17 @@
                 low: thr.low,
                 medium: thr.medium,
                 high: thr.high,
-                veryHigh: thr.very_high ?? 0.85
+                veryHigh: thr.very_high ?? null
             };
-            OVERLAY_CAP = CUT.veryHigh;
+            OVERLAY_CAP = CUT.veryHigh ?? CUT.high;
         } else {
-            CUT = { low: 0.35, medium: 0.50, high: 0.70, veryHigh: 0.85 };
-            OVERLAY_CAP = 0.5;
+            CUT = {
+                low: 0.36082885056133407,
+                medium: 0.5148480971593478,
+                high: 0.649184458519415,
+                veryHigh: null
+            };
+            OVERLAY_CAP = CUT.high;
         }
         historyDays = days || 30;
         renderLegend();

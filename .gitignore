@@ -5,3 +5,10 @@ Data\MITECO\weather_cache
 Database/euskadi_weather.sqlite3
 __pycache__/
 *.py[cod]
+
+Data/cache/history_v3/
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.ods
